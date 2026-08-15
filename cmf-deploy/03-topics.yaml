@@ -1,0 +1,38 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: blob-notifications
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: validation-cluster
+spec:
+  partitions: 6
+  replicas: 1
+  config:
+    retention.ms: 3600000
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: filter-control
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: validation-cluster
+spec:
+  partitions: 6
+  replicas: 1
+  config:
+    retention.ms: 3600000
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: matches
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: validation-cluster
+spec:
+  partitions: 6
+  replicas: 1
+  config:
+    retention.ms: 3600000

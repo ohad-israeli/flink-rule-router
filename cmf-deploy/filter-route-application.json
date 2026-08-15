@@ -1,0 +1,93 @@
+{
+  "apiVersion": "cmf.confluent.io/v1",
+  "kind": "FlinkApplication",
+  "metadata": {
+    "name": "filter-route-job"
+  },
+  "spec": {
+    "flinkVersion": "v1_20",
+    "image": "acrflinkrulerouter.azurecr.io/filter-route-job:latest",
+    "imagePullPolicy": "Always",
+    "flinkConfiguration": {
+      "taskmanager.numberOfTaskSlots": "1",
+      "fs.azure.account.key.stflinkrulerouterab1514.blob.core.windows.net": "${env.AZURE_STORAGE_ACCOUNT_KEY}",
+      "execution.checkpointing.dir": "wasbs://checkpoints@stflinkrulerouterab1514.blob.core.windows.net/filter-route-job",
+      "execution.checkpointing.savepoint-dir": "wasbs://checkpoints@stflinkrulerouterab1514.blob.core.windows.net/savepoints/filter-route-job"
+    },
+    "job": {
+      "jarURI": "local:///opt/flink/usrlib/filter-route-job.jar",
+      "entryClass": "com.filterroute.FilterRouteJob",
+      "args": [
+        "--kafka.bootstrap-servers", "validation-cluster-kafka-bootstrap.kafka.svc.cluster.local:9092",
+        "--cc.bootstrap-servers", "pkc-xxxxx.westus2.azure.confluent.cloud:9092",
+        "--topic.blob-notifications", "blob-notifications",
+        "--topic.filter-control", "filter-control",
+        "--topic.matches", "matches",
+        "--checkpoint.storage", "wasbs://checkpoints@stflinkrulerouterab1514.blob.core.windows.net/filter-route-job"
+      ],
+      "parallelism": 1,
+      "state": "running",
+      "upgradeMode": "savepoint"
+    },
+    "jobManager": {
+      "resource": {
+        "cpu": 1,
+        "memory": "1024m"
+      }
+    },
+    "taskManager": {
+      "resource": {
+        "cpu": 1,
+        "memory": "1200m"
+      }
+    },
+    "serviceAccount": "flink",
+    "podTemplate": {
+      "spec": {
+        "containers": [
+          {
+            "name": "flink-main-container",
+            "env": [
+              {
+                "name": "AZURE_CONNECTION_STRING",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "azure-storage-conn-str",
+                    "key": "connection-string"
+                  }
+                }
+              },
+              {
+                "name": "CC_API_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "confluent-cloud-creds",
+                    "key": "api-key"
+                  }
+                }
+              },
+              {
+                "name": "CC_API_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "confluent-cloud-creds",
+                    "key": "api-secret"
+                  }
+                }
+              },
+              {
+                "name": "AZURE_STORAGE_ACCOUNT_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "azure-storage-account-key",
+                    "key": "account-key"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

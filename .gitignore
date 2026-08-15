@@ -1,0 +1,12 @@
+target/
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+.kubeconfig
+.secrets/
+.env
+.env.*
+*.jar
+!**/plugins/**/.gitkeep
+.DS_Store
