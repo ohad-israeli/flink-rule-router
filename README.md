@@ -2,11 +2,22 @@
 
 Companion code for **[Real-time per-tenant alerting with Flink broadcast state](https://ohad-israeli.github.io/projects/flink-rule-router)**.
 
-A Confluent Platform for Flink pipeline that replaces polling an analytical
-data store for per-tenant detection rules with real-time, in-stream
-evaluation. Every event is checked, the moment it arrives, against only its
-own tenant's active rules — regardless of how many other tenants' rules are
-loaded into the same job.
+A common way teams solve per-tenant alerting — a SIEM rule, an observability
+threshold, a fraud check — is to land the events in an analytical data store,
+and re-run every tenant's rules against it on a schedule. That works, until
+traffic, tenant count, and rule count are all climbing at once,
+and then it runs into the same two questions every time: is this scalable,
+and is it cost-effective? Detection latency is capped by the poll interval,
+not by when the event actually happened, and every poll re-scans the same
+landed data against the same, growing rule set.
+
+This pipeline replaces the poll with in-stream evaluation. A Confluent
+Platform for Flink job holds every tenant's rules in RocksDB-backed broadcast
+state, keyed by `customerId`, and checks each event against only its own
+tenant's active rules the moment it arrives — regardless of how many other
+tenants' rules are loaded into the same job. It was built and load-tested
+against a genuinely high-throughput source: a continuous stream measured in
+gigabytes per second, not thousands of records a day.
 
 ## Repository layout
 
@@ -18,7 +29,7 @@ loaded into the same job.
   the async-fetch rationale, and how to run it locally.
 - **`listing-connector/`** — lists Azure Blob Storage and publishes each
   blob's *URI* (not its content) to a Kafka topic — the "notification, not
-  content" half of keeping a multi-GB/s firehose out of the pipeline's
+  content" half of keeping a high-volume firehose out of the pipeline's
   managed Kafka. Load-tested at ~97,000 files/min. Includes a
   time-partitioned mode for listing cost that doesn't grow with undeletable
   history. See its [README](listing-connector/README.md).
@@ -77,7 +88,7 @@ each subproject's README for the full narrative and exact commands.
 
 | Test | Result |
 |---|---|
-| Listing throughput | ~97,000 files/min sustained against a 34,700–69,400/min target |
+| Listing throughput | ~97,000 files/min sustained, comfortably clearing the required throughput target |
 | End-to-end load test | 100,000 events at parallelism 1 (no scale-out): ~105,600 files/min sustained, zero loss |
 | Failure recovery | Killed the running TaskManager mid-batch — Kubernetes rescheduled it, the job resumed from the last checkpoint, zero data loss (each in-flight match redelivered exactly once, the expected at-least-once behavior) |
 | Rule scale | 3,372 rules across 300 tenants in one job — 30/30 sampled tenants matched exactly their own rule, zero decoy rules ever fired |
